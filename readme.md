@@ -1,4 +1,4 @@
-# Turbo Boost Controller for macOS
+# Turbo Boost Control for macOS
 
 A Bash script to control Intel Turbo Boost on macOS using the `DisableTurboBoost.64bits.kext` kernel extension.
 
