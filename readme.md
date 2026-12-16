@@ -58,37 +58,40 @@ Ensure the directory structure is:
 tb_ctl/
 ├── tb_ctl.sh
 └── kext/
-    └── DisableTurboBoost.64bits.kext/
-        └── Contents/
-            └── Info.plist
+    └── DisableTurboBoost.64bits.kext
 ```
 
 Make the script executable:
 
 ```bash
-chmod +x tb_ctl.sh
+chmod +x tb-ctl.sh
 ```
 
 For simplicity, use a repository path without spaces.
 
 The KEXT must have appropriate ownership, permissions, signing, and system approval for your macOS version.
 
+```bash
+chmod 755 DisableTurboBoost.64bits.kext
+sudo chown root:wheel DisableTurboBoost.64bits.kext
+```
+
 ## Usage
 
 ```bash
-./tb_ctl.sh [auto|enabled|disabled|wakeup]
+./tb-ctl.sh [auto|enabled|disabled|wakeup]
 ```
 
 ### Automatic Mode
 
 ```bash
-./tb_ctl.sh
+./tb-ctl.sh
 ```
 
 or:
 
 ```bash
-./tb_ctl.sh auto
+./tb-ctl.sh auto
 ```
 
 Automatic mode uses the laptop's current power source:
@@ -103,7 +106,7 @@ The `auto` argument removes any existing manual override files and restores auto
 ### Enable Turbo Boost
 
 ```bash
-./tb_ctl.sh enabled
+./tb-ctl.sh enabled
 ```
 
 Enables Turbo Boost and creates a persistent manual override.
@@ -113,7 +116,7 @@ Turbo Boost remains enabled regardless of whether the laptop is connected to AC 
 ### Disable Turbo Boost
 
 ```bash
-./tb_ctl.sh disabled
+./tb-ctl.sh disabled
 ```
 
 Disables Turbo Boost and creates a persistent manual override.
@@ -123,7 +126,7 @@ Turbo Boost remains disabled regardless of the power source.
 ### Wakeup Recovery
 
 ```bash
-./tb_ctl.sh wakeup
+./tb-ctl.sh wakeup
 ```
 
 Reapplies the appropriate Turbo Boost state after macOS wakes from sleep.
@@ -150,7 +153,7 @@ The `wakeup` command does not modify manual override settings.
 
 SleepWatcher executes the event scripts automatically, without user interaction.
 
-Since KEXT loading and unloading require administrator privileges, the controller needs a way to execute these two commands without requesting a password.
+Since KEXT loading and unloading require administrator privileges, the script needs a way to execute these two commands without requesting a password.
 
 Rather than granting unrestricted passwordless sudo access, configure a dedicated sudoers rule that permits only the required KEXT operations.
 
@@ -165,7 +168,7 @@ realpath ./kext/DisableTurboBoost.64bits.kext
 For example:
 
 ```text
-/Users/USERNAME/tb_ctl/kext/DisableTurboBoost.64bits.kext
+/Users/USERNAME/tb-ctl/kext/DisableTurboBoost.64bits.kext
 ```
 
 Determine your macOS account's short username:
@@ -186,7 +189,7 @@ Replace these values with your actual paths.
 Use `visudo` to create the configuration:
 
 ```bash
-sudo visudo -f /etc/sudoers.d/tb_ctl
+sudo visudo -f /etc/sudoers.d/tb-ctl
 ```
 
 Add the following:
@@ -195,8 +198,8 @@ Add the following:
 # Turbo Boost Controller
 # Allow passwordless loading/unloading of the specific KEXT.
 
-Cmnd_Alias TB_CTL_KEXT = /sbin/kextload /Users/USERNAME/tb_ctl/kext/DisableTurboBoost.64bits.kext, \
-                         /sbin/kextunload /Users/USERNAME/tb_ctl/kext/DisableTurboBoost.64bits.kext
+Cmnd_Alias TB_CTL_KEXT = /sbin/kextload /Users/USERNAME/tb-ctl/kext/DisableTurboBoost.64bits.kext, \
+                         /sbin/kextunload /Users/USERNAME/tb-ctl/kext/DisableTurboBoost.64bits.kext
 
 USERNAME ALL=(root) NOPASSWD: TB_CTL_KEXT
 ```
@@ -212,7 +215,7 @@ It does not grant passwordless access to other sudo commands.
 Ensure the file has the required permissions:
 
 ```bash
-sudo chmod 0440 /etc/sudoers.d/tb_ctl
+sudo chmod 0440 /etc/sudoers.d/tb-ctl
 ```
 
 Validate the sudoers configuration:
@@ -233,35 +236,20 @@ Then test the KEXT commands individually as appropriate for the current KEXT sta
 
 ```bash
 sudo -n /sbin/kextload \
-    /Users/USERNAME/tb_ctl/kext/DisableTurboBoost.64bits.kext
+    /Users/USERNAME/tb-ctl/kext/DisableTurboBoost.64bits.kext
 ```
 
 and:
 
 ```bash
 sudo -n /sbin/kextunload \
-    /Users/USERNAME/tb_ctl/kext/DisableTurboBoost.64bits.kext
+    /Users/USERNAME/tb-ctl/kext/DisableTurboBoost.64bits.kext
 ```
 
 The `-n` option prevents sudo from requesting a password. If authorization is not configured correctly, the command fails immediately.
 
 **Security note:** Loading a KEXT executes privileged kernel code. Only authorize a trusted KEXT bundle, and protect its contents against unauthorized modification.
 
-### 5. Update the Bash script
-
-The two KEXT operations in `tb_ctl.sh` should use `sudo -n`:
-
-```bash
-sudo -n /sbin/kextload "$KEXT"
-```
-
-```bash
-sudo -n /sbin/kextunload "$KEXT"
-```
-
-Remove any `sudo -v` commands from the script.
-
-This ensures that SleepWatcher can execute the controller without an interactive password prompt.
 
 ## Automatic Event Monitoring Using SleepWatcher
 
@@ -298,7 +286,7 @@ Contents:
 
 # Reapply Turbo Boost settings after macOS wakes up.
 
-TB_CTL="$HOME/path/to/tb_ctl/tb_ctl.sh"
+TB_CTL="$HOME/path/to/tb-ctl/tb-ctl.sh"
 
 "$TB_CTL" wakeup
 ```
@@ -317,7 +305,7 @@ Contents:
 # AC power connected: enable Turbo Boost
 # unless manually locked OFF.
 
-TB_CTL="$HOME/path/to/tb_ctl/tb_ctl.sh"
+TB_CTL="$HOME/path/to/tb-ctl/tb-ctl.sh"
 
 "$TB_CTL"
 ```
@@ -336,9 +324,9 @@ Contents:
 # AC power disconnected: disable Turbo Boost
 # unless manually locked ON.
 
-TB_CTL="$HOME/path/to/tb_ctl/tb_ctl.sh"
+TB_CTL="$HOME/path/to/tb-ctl/tb-ctl.sh"
 
-"$TB_CTL"
+"$TB-CTL"
 ```
 
 Replace the paths with the actual location of the repository.
@@ -349,7 +337,7 @@ Make the scripts executable:
 chmod +x ~/.wakeup ~/.plug ~/.unplug
 ```
 
-The plug and unplug scripts intentionally invoke `tb_ctl.sh` without arguments. This preserves manual overrides.
+The plug and unplug scripts intentionally invoke `tb-ctl.sh` without arguments. This preserves manual overrides.
 
 ### 3. Configure SleepWatcher
 
@@ -382,7 +370,6 @@ brew --prefix sleepwatcher
 
 Typical paths:
 
-- Apple Silicon: `/opt/homebrew/opt/sleepwatcher/sbin/sleepwatcher`
 - Intel: `/usr/local/opt/sleepwatcher/sbin/sleepwatcher`
 
 Create the LaunchAgents directory:
@@ -599,11 +586,6 @@ This checks the KEXT's loaded state, not the actual Turbo Boost register state.
 - **SleepWatcher:** Developed by [Bernhard Baehr](https://www.bernhard-baehr.de/).
 - **SleepWatcher documentation and source:** Available on the developer's website.
 
-## License
-
-Specify the license for this project here (for example, MIT).
-
-Check the licensing terms of the KEXT separately.
 
 ## Disclaimer
 
